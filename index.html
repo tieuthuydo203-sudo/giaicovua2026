@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch Thi Đấu Cờ Vua Hệ Thống - Cô Thùy</title>
+    <!-- Nhúng font chữ Mali dễ thương -->
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Thư viện tạo pháo hoa -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Mali', cursive;
+            background: linear-gradient(135deg, #0a192f 0%, #1a237e 100%); /* Nền xanh navy sang trọng */
+            color: white; 
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: auto;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: #ffd700; /* Màu vàng gold nổi bật */
+            text-transform: uppercase;
+            font-size: 1.8em; 
+            text-align: center;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.6);
+            margin-bottom: 2px;
+        }
+
+        .subtitle {
+            color: #bbdefb; 
+            font-size: 0.9em; 
+            margin-bottom: 10px; 
+            text-align: center;
+        }
+
+        /* --- HIỆU ỨNG NỀN QUÂN CỜ TRÔI --- */
+        .chess-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1; 
+            overflow: hidden;
+            pointer-events: none; 
+        }
+
+        .chess-piece-bg {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.15); 
+            font-size: 50px;
+            bottom: -120px;
+            animation: floatUp linear infinite;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.3; } 
+            90% { opacity: 0.3; }
+            100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+        }
+
+        .p1 { left: 5%; animation-duration: 22s; animation-delay: 0s; font-size: 70px; }
+        .p2 { left: 15%; animation-duration: 28s; animation-delay: 4s; font-size: 90px; }
+        .p3 { left: 25%; animation-duration: 20s; animation-delay: 2s; font-size: 50px; color: rgba(255, 215, 0, 0.15); } 
+        .p4 { left: 35%; animation-duration: 25s; animation-delay: 8s; font-size: 110px; }
+        .p5 { left: 45%; animation-duration: 18s; animation-delay: 1s; font-size: 60px; }
+        .p6 { left: 60%; animation-duration: 24s; animation-delay: 5s; font-size: 80px; color: rgba(255, 215, 0, 0.15); }
+        .p7 { left: 75%; animation-duration: 21s; animation-delay: 0s; font-size: 65px; }
+        .p8 { left: 85%; animation-duration: 26s; animation-delay: 7s; font-size: 100px; }
+        .p9 { left: 92%; animation-duration: 19s; animation-delay: 3s; font-size: 55px; }
+        .p10 { left: 50%; animation-duration: 30s; animation-delay: 6s; font-size: 120px; color: rgba(255, 215, 0, 0.1); }
+
+        /* Khung sơ đồ cây */
+        .bracket-container {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 1250px; 
+            min-width: 900px;  
+            gap: 8px; 
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            height: 520px; 
+            flex: 1;
+        }
+
+        .col-center {
+            flex: 1.2;
+            align-items: center;
+            justify-content: center;
+            gap: 15px; 
+        }
+
+        /* Hộp trận đấu */
+        .match-box {
+            background-color: rgba(255, 255, 255, 0.8);
+            border: 2px dashed #81c784;
+            border-radius: 8px;
+            padding: 5px; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+            text-align: center;
+            position: relative;
+        }
+
+        .match-title {
+            font-size: 0.75em; 
+            color: #d84315;
+            margin-bottom: 3px;
+            font-weight: bold;
+        }
+
+        /* Người chơi */
+        .player {
+            background-color: #fff9c4; 
+            padding: 4px 3px; 
+            margin: 2px 0; 
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 700;
+            font-size: 0.78em; 
+            line-height: 1.2;
+            color: #1a237e;
+            border: 2px solid transparent;
+            min-height: 18px; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+
+        .player:hover {
+            transform: scale(1.03); 
+            background-color: #ffe082;
+            border: 2px solid #ffb74d;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .player.empty {
+            background-color: #f5f5f5;
+            color: #aaa;
+            border: 2px dashed #ccc;
+            cursor: default;
+        }
+        .player.empty:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .vs {
+            font-size: 0.65em; 
+            color: #e57373;
+            font-weight: bold;
+            margin: 1px 0; 
+        }
+
+        .trophy {
+            font-size: 4.5em; 
+            margin-bottom: 5px;
+            filter: drop-shadow(0 0 15px gold);
+            animation: floatTrophy 2s ease-in-out infinite alternate; 
+        }
+
+        @keyframes floatTrophy {
+            0% { transform: translateY(0px) scale(1); }
+            100% { transform: translateY(-10px) scale(1.05); }
+        }
+
+        /* --- KIỂU DÁNG RIÊNG CHO KHU VỰC NHÀ VÔ ĐỊCH --- */
+        .champion-wrap {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .champion-medal {
+            font-size: 5.5em; 
+            margin-bottom: -15px; 
+            z-index: 2;
+            filter: drop-shadow(0 0 20px gold);
+            animation: pulseMedal 1.2s infinite alternate;
+        }
+
+        @keyframes pulseMedal {
+            0% { transform: scale(1) translateY(0); filter: drop-shadow(0 0 10px #ffd700); }
+            100% { transform: scale(1.1) translateY(-8px); filter: drop-shadow(0 0 30px #ffea00); }
+        }
+
+        #champ {
+            font-size: 1.6em; 
+            padding: 15px 40px; 
+            border-radius: 20px; 
+            min-width: 260px; 
+            font-weight: 900; 
+            text-align: center; 
+            justify-content: center; 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+            background: linear-gradient(135deg, #ffd700, #ffb300) !important; 
+            color: #b71c1c !important; 
+            border: 4px solid #ffffff !important;
+            z-index: 1;
+        }
+
+        #champ.empty {
+            background: rgba(255, 255, 255, 0.1) !important;
+            color: rgba(255, 255, 255, 0.5) !important;
+            border: 3px dashed rgba(255, 255, 255, 0.3) !important;
+            box-shadow: none !important;
+            min-width: 180px;
+        }
+
+        /* Hiệu ứng nhấp nháy xướng tên cho người chiến thắng */
+        .flash-winner {
+            animation: flashingGlow 0.6s infinite alternate !important;
+            border: 3px solid #ffd700 !important;
+            z-index: 10;
+        }
+
+        @keyframes flashingGlow {
+            0% { box-shadow: 0 0 5px #ffd700; transform: scale(1); background-color: #fff9c4; color: #1a237e; }
+            100% { box-shadow: 0 0 25px #ff9800, 0 0 15px #ffea00; transform: scale(1.15); background-color: #ffd54f; color: #c62828; }
+        }
+
+        /* Popup */
+        #winnerModal {
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); 
+            align-items: center; 
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: linear-gradient(45deg, #b71c1c, #ff1744, #ff5252, #d50000, #b71c1c);
+            background-size: 300% 300%;
+            padding: 40px 60px; 
+            border-radius: 30px; 
+            text-align: center;
+            animation: popUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, bgShift 4s ease infinite;
+            box-shadow: 0 0 50px rgba(255, 23, 68, 0.8); 
+            border: 5px solid #ffd700; 
+        }
+
+        @keyframes bgShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .modal-content h2 { 
+            color: #ffffff; 
+            font-size: 3.8em; 
+            margin: 15px 0; 
+            text-transform: uppercase;
+            animation: textGlow 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes textGlow {
+            0% { text-shadow: 0 0 10px #fff, 0 0 20px #fff, 0 0 30px #ffd700; transform: scale(1); }
+            100% { text-shadow: 0 0 20px #fff, 0 0 30px #ffea00, 0 0 40px #ff9800; transform: scale(1.08); color: #fffde7; }
+        }
+
+        .modal-content p { 
+            font-size: 1.5em; 
+            color: #ffffff; 
+            font-weight: 600;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        }
+
+        #modalSubtitle {
+            color: #ffd700;
+            font-size: 1.8em;
+            text-shadow: 1px 1px 4px rgba(0,0,0,0.5);
+        }
+
+        .close-btn {
+            margin-top: 25px; 
+            padding: 12px 30px; 
+            font-family: 'Mali', cursive; 
+            font-size: 1.2em; font-weight: bold;
+            background: #fff; 
+            color: #d81b60;
+            border: 2px solid #d81b60; 
+            border-radius: 20px; 
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .close-btn:hover { 
+            background: #e65100; 
+            color: white;
+            transform: translateY(-2px);
+            border-color: #e65100;
+        }
+
+        @keyframes popUp {
+            0% { transform: scale(0.3) translateY(100px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        /* --- CHẾ ĐỘ BẢNG SIÊU VÔ ĐỊCH (ĐỎ RỰC RỠ & SIÊU TO) --- */
+        @keyframes popUpChampion {
+            0% { transform: scale(0.3) translateY(100px); opacity: 0; }
+            100% { transform: scale(1.3) translateY(0); opacity: 1; } 
+        }
+
+        .champion-modal {
+            animation: popUpChampion 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, bgShift 4s ease infinite !important;
+            border: 8px solid #ffd700 !important; 
+            box-shadow: 0 0 80px rgba(255, 23, 68, 0.9), 0 0 40px rgba(255, 255, 255, 0.8) !important;
+        }
+
+        .champion-modal h2 {
+            font-size: 5.5em !important; 
+            color: #ffffff !important;
+        }
+
+        .champion-modal p {
+            font-size: 1.8em !important;
+        }
+
+        .champion-modal #modalSubtitle {
+            font-size: 2.2em !important;
+            color: #ffd700 !important;
+        }
+        
+        /* Trang trí màu sắc cho nhánh trái phải giống Canva */
+        .col-1 .player { background-color: #e1bee7; } 
+        .col-7 .player { background-color: #ffcdd2; } 
+        .col-2 .player { background-color: #c8e6c9; } 
+        .col-6 .player { background-color: #fff9c4; } 
+        .col-center .player { background-color: #ffcc80; font-size: 1.1em;} 
+
+    </style>
+</head>
+<body>
+
+    <div class="chess-bg">
+        <div class="chess-piece-bg p1">♘</div>
+        <div class="chess-piece-bg p2">♕</div>
+        <div class="chess-piece-bg p3">♖</div>
+        <div class="chess-piece-bg p4">♟</div>
+        <div class="chess-piece-bg p5">♗</div>
+        <div class="chess-piece-bg p6">♚</div>
+        <div class="chess-piece-bg p7">♞</div>
+        <div class="chess-piece-bg p8">♜</div>
+        <div class="chess-piece-bg p9">♛</div>
+        <div class="chess-piece-bg p10">♔</div>
+    </div>
+
+    <h1>♟️ LỊCH THI ĐẤU MÔN CỜ VUA HỆ THỐNG ♟️</h1>
+    <div class="subtitle">👉 Click vào tên học sinh chiến thắng để tự động đưa bạn ấy vào vòng trong! 🐸</div>
+
+    <div class="bracket-container">
+        <!-- CỘT 1: VÒNG LOẠI (TRÁI) -->
+        <div class="column col-1">
+            <div class="match-box">
+                <div class="match-title">Trận 1 - 8h00</div>
+                <div class="player" id="t1_p1" data-name="Nguyễn Thành Nhân" data-class="10A5" onclick="win('t1_p1', 't9_p1')">Nguyễn Thành Nhân (10A5)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t1_p2" data-name="Nguyễn Đức Huy" data-class="12A10" onclick="win('t1_p2', 't9_p1')">Nguyễn Đức Huy (12A10)</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 6 - 8h30</div>
+                <div class="player" id="t6_p1" data-name="Nguyễn Tú Huy" data-class="11DA4" onclick="win('t6_p1', 't9_p2')">Nguyễn Tú Huy (11DA4)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t6_p2" data-name="Nguyễn Đình Quý" data-class="12A3" onclick="win('t6_p2', 't9_p2')">Nguyễn Đình Quý (12A3)</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 5 - 8h30</div>
+                <div class="player" id="t5_p1" data-name="Phạm Trần Việt Hoàng" data-class="10A7" onclick="win('t5_p1', 't10_p1')">Phạm Trần Việt Hoàng (10A7)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t5_p2" data-name="Vũ Trọng Bảo Long" data-class="10DA2" onclick="win('t5_p2', 't10_p1')">Vũ Trọng Bảo Long (10DA2)</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 2 - 8h00</div>
+                <div class="player" id="t2_p1" data-name="Hà Nguyễn Đức Trí" data-class="10A5" onclick="win('t2_p1', 't10_p2')">Hà Nguyễn Đức Trí (10A5)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t2_p2" data-name="Lê Trần Minh Trí" data-class="10A5" onclick="win('t2_p2', 't10_p2')">Lê Trần Minh Trí (10A5)</div>
+            </div>
+        </div>
+
+        <!-- CỘT 2: TỨ KẾT (TRÁI) -->
+        <div class="column col-2">
+            <div class="match-box" style="margin-top: 50px; margin-bottom: 150px;">
+                <div class="match-title">Trận 9 (Tứ Kết 1) - 9h00</div>
+                <div class="player empty" id="t9_p1" data-name="" data-class="" onclick="win('t9_p1', 't13_p1')">Chờ Trận 1...</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t9_p2" data-name="" data-class="" onclick="win('t9_p2', 't13_p1')">Chờ Trận 6...</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 10 (Tứ Kết 3) - 9h00</div>
+                <div class="player empty" id="t10_p1" data-name="" data-class="" onclick="win('t10_p1', 't13_p2')">Chờ Trận 5...</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t10_p2" data-name="" data-class="" onclick="win('t10_p2', 't13_p2')">Chờ Trận 2...</div>
+            </div>
+        </div>
+
+        <!-- CỘT 3: BÁN KẾT (TRÁI) -->
+        <div class="column col-3">
+            <div class="match-box">
+                <div class="match-title">Trận 13 (Bán Kết 1) - 9h45</div>
+                <div class="player empty" id="t13_p1" data-name="" data-class="" onclick="win('t13_p1', 'ck_p1')">Thắng Tứ Kết 1</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t13_p2" data-name="" data-class="" onclick="win('t13_p2', 'ck_p1')">Thắng Tứ Kết 3</div>
+            </div>
+        </div>
+
+        <!-- CỘT 4: CHUNG KẾT (GIỮA) -->
+        <div class="column col-center">
+            <div class="trophy">🏆</div>
+            <div class="match-box" style="border-color: #fbc02d; background-color: #fffde7; border-width: 3px; transform: scale(1.1);">
+                <div class="match-title" style="color: #c62828; font-size: 1.2em;">CHUNG KẾT - 10h15</div>
+                <div class="player empty" id="ck_p1" data-name="" data-class="" onclick="win('ck_p1', 'champ')">Đại diện Nhánh Trái</div>
+                <div class="vs" style="font-size: 1em;">⚔️ VS ⚔️</div>
+                <div class="player empty" id="ck_p2" data-name="" data-class="" onclick="win('ck_p2', 'champ')">Đại diện Nhánh Phải</div>
+            </div>
+            
+            <div class="champion-wrap">
+                <div class="champion-medal">🏅</div>
+                <div class="match-title" style="color: #ffd700; font-size: 1.4em; text-shadow: 1px 1px 4px rgba(0,0,0,0.8); margin-bottom: 8px;">NHÀ VÔ ĐỊCH</div>
+                <div class="player empty champ-box" id="champ" onclick="win('champ')">???</div>
+            </div>
+        </div>
+
+        <!-- CỘT 5: BÁN KẾT (PHẢI) -->
+        <div class="column col-5">
+            <div class="match-box">
+                <div class="match-title">Trận 14 (Bán Kết 2) - 9h45</div>
+                <div class="player empty" id="t14_p1" data-name="" data-class="" onclick="win('t14_p1', 'ck_p2')">Thắng Tứ Kết 2</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t14_p2" data-name="" data-class="" onclick="win('t14_p2', 'ck_p2')">Thắng Tứ Kết 4</div>
+            </div>
+        </div>
+
+        <!-- CỘT 6: TỨ KẾT (PHẢI) -->
+        <div class="column col-6">
+            <div class="match-box" style="margin-top: 50px; margin-bottom: 150px;">
+                <div class="match-title">Trận 11 (Tứ Kết 2) - 9h00</div>
+                <div class="player empty" id="t11_p1" data-name="" data-class="" onclick="win('t11_p1', 't14_p1')">Chờ Trận 3...</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t11_p2" data-name="" data-class="" onclick="win('t11_p2', 't14_p1')">Chờ Trận 4...</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 12 (Tứ Kết 4) - 9h00</div>
+                <div class="player empty" id="t12_p1" data-name="" data-class="" onclick="win('t12_p1', 't14_p2')">Chờ Trận 7...</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t12_p2" data-name="" data-class="" onclick="win('t12_p2', 't14_p2')">Chờ Trận 8...</div>
+            </div>
+        </div>
+
+        <!-- CỘT 7: VÒNG LOẠI (PHẢI) -->
+        <div class="column col-7">
+            <div class="match-box">
+                <div class="match-title">Trận 3 - 8h00</div>
+                <div class="player" id="t3_p1" data-name="Vũ Thị Quỳnh Như" data-class="12DA10" onclick="win('t3_p1', 't11_p1')">Vũ Thị Quỳnh Như (12DA10)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t3_p2" data-name="Phan Nguyễn Trần Danh" data-class="11A12" onclick="win('t3_p2', 't11_p1')">Phan Nguyễn Trần Danh (11A12)</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 4 - 8h00</div>
+                <div class="player" id="t4_p1" data-name="Nguyễn Đoàn Nhật Anh" data-class="12A1" onclick="win('t4_p1', 't11_p2')">Nguyễn Đoàn Nhật Anh (12A1)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t4_p2" data-name="Vũ Hoàng Nam" data-class="10A1" onclick="win('t4_p2', 't11_p2')">Vũ Hoàng Nam (10A1)</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 7 - 8h30</div>
+                <div class="player" id="t7_p1" data-name="Cao Quốc Cường" data-class="12A1" onclick="win('t7_p1', 't12_p1')">Cao Quốc Cường (12A1)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t7_p2" data-name="Trần Văn Đại" data-class="11DA6" onclick="win('t7_p2', 't12_p1')">Trần Văn Đại (11DA6)</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 8 - 8h30</div>
+                <div class="player" id="t8_p1" data-name="Ngô Trọng Phúc" data-class="11A12" onclick="win('t8_p1', 't12_p2')">Ngô Trọng Phúc (11A12)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t8_p2" data-name="Nguyễn Đình Duy" data-class="12A7" onclick="win('t8_p2', 't12_p2')">Nguyễn Đình Duy (12A7)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hộp thoại Popup khi có người thắng -->
+    <div id="winnerModal">
+        <div class="modal-content">
+            <p id="modalSubtitle">🎉 Chúc mừng người chiến thắng 🎉</p>
+            <h2 id="winnerText">Tên Học Sinh</h2>
+            <p id="winnerClass" style="color: #fff9c4;">Lớp</p>
+            <button class="close-btn" onclick="closeModal()">Tiếp Tục Giải Đấu ♟️</button>
+        </div>
+    </div>
+
+    <script>
+        function win(clickedSlotId, nextSlotId) {
+            let clickedEl = document.getElementById(clickedSlotId);
+            let name = clickedEl.getAttribute('data-name');
+            let className = clickedEl.getAttribute('data-class');
+
+            if (!name) return;
+
+            let allPlayers = document.querySelectorAll('.player');
+            allPlayers.forEach(p => p.classList.remove('flash-winner'));
+
+            if(nextSlotId) {
+                let nextEl = document.getElementById(nextSlotId);
+                nextEl.innerText = name + " (" + className + ")";
+                nextEl.setAttribute('data-name', name);
+                nextEl.setAttribute('data-class', className);
+                nextEl.classList.remove('empty'); 
+                nextEl.classList.add('flash-winner');
+            } else if (clickedSlotId === 'champ') {
+                clickedEl.classList.add('flash-winner');
+            }
+
+            fireConfetti();
+            announceWinner(name, className, nextSlotId);
+        }
+
+        var currentAudio = null;
+
+        const audioMap = {
+            "Nguyễn Thành Nhân": "Nguyễn Thành Nhân.mp3",
+            "Nguyễn Đức Huy": "Nguyễn Đức Huy.mp3",
+            "Nguyễn Tú Huy": "Nguyễn Tú Huy.mp3",
+            "Nguyễn Đình Quý": "Nguyễn Đình Qúy.mp3",
+            "Phạm Trần Việt Hoàng": "Phạm Trần Việt Hoàng.mp3",
+            "Vũ Trọng Bảo Long": "Vũ Trọng Bảo Long.mp3",
+            "Hà Nguyễn Đức Trí": "Hà Nguyễn Đức Trí.mp3",
+            "Lê Trần Minh Trí": "Lê Trần Minh Trí.mp3",
+            "Vũ Thị Quỳnh Như": "Vũ Thị Quỳnh Như.mp3",
+            "Phan Nguyễn Trần Danh": "Phan Nguyễn Trần Danh.mp3",
+            "Nguyễn Đoàn Nhật Anh": "Nguyễn Đoàn Nhật Anh.mp3",
+            "Vũ Hoàng Nam": "Vũ Hoàng Nam.mp3",
+            "Cao Quốc Cường": "Cao Quốc Cường.mp3",
+            "Trần Văn Đại": "Trần Văn Đại.mp3",
+            "Ngô Trọng Phúc": "Ngô Trọng Phúc.mp3",
+            "Nguyễn Đình Duy": "Nguyễn Đình Duy.mp3"
+        };
+
+        function announceWinner(name, className, nextSlotId) {
+            document.getElementById('winnerText').innerText = name;
+            document.getElementById('winnerClass').innerText = "Đến từ lớp: " + className;
+            
+            let modalContent = document.querySelector('.modal-content');
+
+            if(nextSlotId === 'champ') {
+                document.getElementById('modalSubtitle').innerText = "🏆 NHÀ VÔ ĐỊCH CỜ VUA 🏆";
+                modalContent.classList.add('champion-modal'); 
+            } else {
+                document.getElementById('modalSubtitle').innerText = "🎉 Chúc mừng người chiến thắng 🎉";
+                modalContent.classList.remove('champion-modal'); 
+            }
+
+            document.getElementById('winnerModal').style.display = 'flex';
+
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+            }
+
+            let fileName = audioMap[name] || (name + ".mp3");
+            currentAudio = new Audio(fileName);
+            
+            currentAudio.play().catch(function(error) {
+                alert("Lỗi: Không tìm thấy file âm thanh '" + fileName + "'!\n\nCô Thùy hãy kiểm tra lại xem file mp3 đã được đặt CÙNG MỘT THƯ MỤC với file web (giai-co-vua.html) chưa nhé!");
+            });
+        }
+
+        function closeModal() {
+            document.getElementById('winnerModal').style.display = 'none';
+            if (currentAudio) {
+                currentAudio.pause();
+            }
+        }
+
+        function fireConfetti() {
+            var duration = 3000;
+            var end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#26ccff', '#a25afd', '#ff5e7e', '#88ff5a', '#fcff42', '#ffa62d', '#ff36ff']
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#26ccff', '#a25afd', '#ff5e7e', '#88ff5a', '#fcff42', '#ffa62d', '#ff36ff']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+    </script>
+</body>
+</html>
